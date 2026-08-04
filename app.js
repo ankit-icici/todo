@@ -3,16 +3,16 @@
    No frameworks, no build step, no dependencies, no server.
    ============================================================ */
 
-const DAY = 864e5, VER = '2.0';
+const DAY = 864e5;
 const $ = s => document.querySelector(s);
 const el = (t, c, txt) => { const n = document.createElement(t); if (c) n.className = c; if (txt != null) n.textContent = txt; return n; };
 
-let state = { v:3, theme:'auto', tasks:[] };
+let state = { v:4, theme:null, tasks:[] };   // theme null = follow the phone
 let busy = false;
 
 /* ---------- storage: IndexedDB, with graceful fallbacks ---------- */
 const store = (() => {
-  let mode = 'memory', mem = new Map(), db = null;
+  let mem = new Map(), db = null;
   const openDb = () => new Promise((res, rej) => {
     const r = indexedDB.open('oym', 1);
     r.onupgradeneeded = () => r.result.createObjectStore('kv');
@@ -28,11 +28,8 @@ const store = (() => {
   });
   return {
     async init(){
-      try { db = await openDb(); mode = 'on this device'; return; } catch(e){}
-      if (window.storage) { mode = 'host'; return; }
-      console.warn('No durable storage here — this session will not be saved.');
+      try { db = await openDb(); } catch(e){ console.warn('No durable storage here.'); }
     },
-    get mode(){ return mode; },
     async get(k){
       try{
         if (db) return (await tx(s => s.get(k))) ?? null;
@@ -57,15 +54,22 @@ function save(){
 }
 
 /* ---------- theme ---------- */
+const SUN  = '<svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="3.1"/><path d="M8 .9v1.7M8 13.4V15M2.1 2.1l1.2 1.2M12.7 12.7l1.2 1.2M.9 8h1.7M13.4 8H15M2.1 13.9l1.2-1.2M12.7 3.3l1.2-1.2"/></svg>';
+const MOON = '<svg viewBox="0 0 16 16"><path d="M13.4 9.9A5.7 5.7 0 0 1 6.1 2.6a5.9 5.9 0 1 0 7.3 7.3z"/></svg>';
 const media = window.matchMedia ? matchMedia('(prefers-color-scheme: dark)') : null;
+const isDark = () => state.theme === 'dark' || (state.theme == null && !!(media && media.matches));
+
 function applyTheme(){
-  const dark = state.theme === 'dark' || (state.theme === 'auto' && media && media.matches);
+  const dark = isDark();
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
   const tc = $('#tc');
   if (tc) tc.setAttribute('content', dark ? '#141B17' : '#E7EDE7');
+  const b = $('#theme');
+  b.innerHTML = dark ? SUN : MOON;                       // show what tapping will do
+  b.setAttribute('aria-label', dark ? 'Switch to light mode' : 'Switch to dark mode');
 }
 if (media && media.addEventListener)
-  media.addEventListener('change', () => { if (state.theme === 'auto') applyTheme(); });
+  media.addEventListener('change', () => { if (state.theme == null) applyTheme(); });
 
 /* ---------- time ---------- */
 function clearsIn(doneAt){
@@ -106,24 +110,15 @@ function sweep(){
   if (state.tasks.length !== before) save();
 }
 
-/* ---------- bits ---------- */
-function toast(msg){
-  const t = $('#toast');
-  t.textContent = msg; t.classList.add('show');
-  clearTimeout(toast.t);
-  toast.t = setTimeout(() => t.classList.remove('show'), 2600);
-}
-const ICON = {
-  tick:'<svg viewBox="0 0 12 12"><path d="M2 6.3 4.6 9 10 3"/></svg>',
-  trash:'<svg viewBox="0 0 16 16"><path d="M3.5 4.5h9M6.4 4.5V3h3.2v1.5M4.8 4.5 5.4 13h5.2l.6-8.5"/></svg>'
-};
-
 /* ---------- render ---------- */
+const TICK  = '<svg viewBox="0 0 12 12"><path d="M2 6.3 4.6 9 10 3"/></svg>';
+const TRASH = '<svg viewBox="0 0 16 16"><path d="M3.5 4.5h9M6.4 4.5V3h3.2v1.5M4.8 4.5 5.4 13h5.2l.6-8.5"/></svg>';
+
 function row(t){
   const li = el('li', 'row' + (t.done ? ' done' : ''));
 
   const chk = el('button','check');
-  chk.innerHTML = ICON.tick;
+  chk.innerHTML = TICK;
   chk.setAttribute('aria-label', (t.done ? 'Reopen: ' : 'Mark done: ') + t.text);
   chk.setAttribute('aria-pressed', t.done);
   chk.onclick = () => toggle(t.id, li);
@@ -133,7 +128,7 @@ function row(t){
   if (t.done) body.append(el('div','meta', clearsIn(t.doneAt)));
 
   const del = el('button','ib trash');
-  del.innerHTML = ICON.trash;
+  del.innerHTML = TRASH;
   del.setAttribute('aria-label','Delete: ' + t.text);
   del.onclick = () => drop(t.id, li);
 
@@ -166,92 +161,6 @@ function render(){
   }
 }
 
-/* ---------- settings ---------- */
-function sheet(){
-  const wrap = $('#sheet');
-  wrap.style.display = ''; wrap.textContent = '';
-  const close = () => { wrap.style.display = 'none'; };
-
-  const scrim = el('div','scrim'); scrim.onclick = close;
-  const card = el('div','card');
-  card.append(el('div','grab'));
-  wrap.append(scrim, card);
-
-  /* appearance */
-  const ap = el('div','block');
-  ap.append(el('h5','','Appearance'));
-  const seg = el('div','seg');
-  [['auto','Match phone'],['light','Light'],['dark','Dark']].forEach(([v, label]) => {
-    const b = el('button','',label);
-    b.setAttribute('aria-pressed', state.theme === v);
-    b.onclick = () => { state.theme = v; applyTheme(); save(); sheet(); };
-    seg.append(b);
-  });
-  ap.append(seg);
-  card.append(ap);
-
-  /* backup */
-  const bk = el('div','block');
-  bk.append(el('h5','','Backup'));
-  bk.append(el('p','','A plain file with every task in it. Keep one in your email now and then — it is the copy that survives a lost phone.'));
-  const bb = el('div','btns');
-
-  const exp = el('button','btn','Save a backup file');
-  exp.onclick = () => {
-    const payload = JSON.stringify({app:'off-your-mind', v:VER, at:new Date().toISOString(), state}, null, 2);
-    const url = URL.createObjectURL(new Blob([payload], {type:'application/json'}));
-    const a = el('a'); a.href = url;
-    a.download = 'off-your-mind-' + new Date().toISOString().slice(0,10) + '.json';
-    document.body.append(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 4000);
-    toast('Backup saved');
-  };
-
-  const file = el('input');
-  file.type = 'file'; file.accept = 'application/json,.json'; file.style.display = 'none';
-  file.onchange = async () => {
-    const f = file.files[0]; if (!f) return;
-    try{
-      const d = JSON.parse(await f.text());
-      const incoming = (d.state || d).tasks;
-      if (!Array.isArray(incoming)) throw new Error('bad file');
-      const have = new Set(state.tasks.map(t => t.id));
-      let added = 0;
-      incoming.forEach(t => { if (t && t.id && !have.has(t.id)){ state.tasks.push(t); added++; } });
-      state.tasks.sort((a,b) => b.createdAt - a.createdAt);
-      save(); close(); render();
-      toast(added ? added + (added === 1 ? ' task restored' : ' tasks restored') : 'Nothing new in that file');
-    }catch(e){ toast('That file could not be read'); }
-  };
-  const imp = el('button','btn','Restore from a file');
-  imp.onclick = () => file.click();
-
-  bb.append(exp, imp, file);
-  bk.append(bb);
-  card.append(bk);
-
-  /* clear */
-  const cl = el('div','block');
-  cl.append(el('h5','','Start over'));
-  const cb = el('div','btns');
-  const wipe = el('button','btn warn','Delete every task');
-  wipe.onclick = () => {
-    if (!confirm('Delete all ' + state.tasks.length + ' tasks? This cannot be undone.')) return;
-    state.tasks = []; save(); close(); render(); toast('All tasks deleted');
-  };
-  cb.append(wipe);
-  cl.append(cb);
-  card.append(cl);
-
-  /* about */
-  const ab = el('div','block');
-  ab.append(el('h5','','About'));
-  ab.append(el('p','', 'Off Your Mind ' + VER + ' · saved ' + store.mode +
-    (window.matchMedia && matchMedia('(display-mode: standalone)').matches ? ' · installed' : ' · in browser')));
-  ab.append(el('p','','On iPhone: Safari, then Share → Add to Home Screen. On Android: Chrome menu → Install app. Installed, it opens instantly and works with no signal.'));
-  card.append(ab);
-}
-
 /* ---------- wiring ---------- */
 $('#new').addEventListener('keydown', e => {
   if (e.key !== 'Enter') return;
@@ -260,10 +169,7 @@ $('#new').addEventListener('keydown', e => {
   add(v);
   e.target.value = '';
 });
-$('#cog').onclick = sheet;
-document.addEventListener('keydown', e => {
-  if (e.key === 'Escape') $('#sheet').style.display = 'none';
-});
+$('#theme').onclick = () => { state.theme = isDark() ? 'light' : 'dark'; applyTheme(); save(); };
 document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); });
 
 /* ---------- start ---------- */
@@ -273,15 +179,16 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) rend
     const raw = await store.get('state');
     if (raw){
       const d = JSON.parse(raw);
-      state.theme = d.theme || 'auto';
+      state.theme = (d.theme === 'dark' || d.theme === 'light') ? d.theme : null;
       state.tasks = Array.isArray(d.tasks) ? d.tasks
-        : Array.isArray(d.profiles) ?                       // carried over from an earlier version
-          d.profiles.flatMap(p => (p.open && p.open.tasks) || []).filter(t => !t.deleted) : [];
+        : Array.isArray(d.profiles)                          // carried over from an earlier version
+          ? d.profiles.flatMap(p => (p.open && p.open.tasks) || []).filter(t => !t.deleted)
+          : [];
     }
   }catch(e){}
   applyTheme();
   render();
-  setInterval(() => { if ($('#sheet').style.display === 'none') render(); }, 30000);
+  setInterval(render, 30000);
 
   if ('serviceWorker' in navigator && location.protocol === 'https:')
     navigator.serviceWorker.register('./sw.js').catch(() => {});

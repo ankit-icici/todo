@@ -1,7 +1,6 @@
 # Off Your Mind — setup
 
-One shared list. Whoever picks up the phone adds their tasks; cross them off and
-they clear themselves the next day. That's the whole app.
+One list. Type a task, cross it off, it clears itself the next day. That's it.
 
 Seven files. No frameworks, no build step, no dependencies, no accounts, no
 server, nothing that expires.
@@ -18,23 +17,22 @@ icon-192.png  icon-512.png  apple-touch-icon.png
 
 ## Step 1 — Put it online (free, ~10 minutes, once)
 
-The app needs to live at an `https://` address, because phones only allow
-"Add to Home Screen" from a real website.
+The app needs an `https://` address, because phones only allow "Add to Home
+Screen" from a real website.
 
 **GitHub Pages** is the recommendation: free with no card, no expiry, nothing to
 keep alive, and it has outlasted most of its competitors.
 
 1. Make a free account at **github.com**.
-2. Click **+** → **New repository**. Name it `todo`. Set it to **Public**
+2. Click **+** → **New repository**. Name it `todo`. Set it **Public**
    (Pages is only free on public repos). Create.
-3. Click **Add file** → **Upload files**. Drag in the **seven files themselves,
-   not the folder** — `index.html` has to sit at the top level. Commit changes.
+3. **Add file** → **Upload files**. Drag in the **seven files themselves, not the
+   folder** — `index.html` has to sit at the top level. Commit changes.
 4. **Settings** → **Pages**. Under *Branch* choose **main** / **/ (root)**. Save.
-5. Wait a minute, reload that page. It shows your address:
+5. Wait a minute, reload. It shows your address:
    `https://yourname.github.io/todo/`
 
-Bookmark that link somewhere safe. It's the one thing you need in order to
-reinstall on any future phone.
+Bookmark that link. It's the one thing you need to reinstall on any future phone.
 
 *Cloudflare Pages and Netlify work identically if you'd rather use those.*
 
@@ -54,20 +52,27 @@ Type a task, press enter. Tap the circle to cross it off — it strikes through,
 drops into *Done · clearing*, and removes itself 24 hours later. Tap the circle
 again if you crossed something off by mistake. The bin icon deletes immediately.
 
-Gear icon → **Appearance** → *Match phone*, *Light*, or *Dark*. Match phone
-follows your phone's own day/night setting and switches with it.
+The **moon / sun button** top right switches between light and dark. Before you
+ever tap it, the app follows your phone's own day/night setting. Once you tap, it
+stays where you put it.
+
+There are no other controls, no settings screen, and nothing to configure.
 
 ---
 
 ## Each phone keeps its own list
 
-There is no account and no server, so the phones don't talk to each other.
-Your phone's list is yours; hers is hers. Nothing to set up, nothing that can
-break, nothing anyone can read.
+There's no account and no server, so the phones don't talk to each other. Your
+list is yours; hers is hers. Nothing to set up, nothing that can break, nothing
+anyone else can read.
 
-If you ever do want a task on the other phone, gear → **Save a backup file**,
-send her the file, and she restores it from her own settings. Restoring adds only
-what's missing, so it's safe to do repeatedly.
+## Your tasks live only on the phone
+
+There's no cloud copy and no export. If you lose the phone, replace it, delete
+the app, or clear the browser data, the list goes with it.
+
+For a list of things that clear themselves in a day, that's usually the right
+trade. Just don't put anything in here that you'd be upset to lose.
 
 ## What this costs
 
@@ -78,33 +83,29 @@ what's missing, so it's safe to do repeatedly.
 | Running costs | none — there is no server |
 | Optional custom domain | ~₹800/year if you ever want a nicer address |
 
-## What could break in ten years, and why you'll be fine
+## What could break in ten years
 
 **Nothing needs updating.** No libraries, no packages, no framework versions, no
-certificates. Plain HTML, CSS and JavaScript written in 2015 still runs today;
-this will still run.
+certificates. Plain HTML, CSS and JavaScript from 2015 still runs today; this
+will still run.
 
 **If GitHub Pages ever disappears** — upload the same seven files anywhere else
-and reinstall from the new link. Your tasks are on the phone, untouched.
+and reinstall from the new link. Your tasks stay on the phone, untouched.
 
-**If you lose or replace the phone** — reinstall from the link and restore your
-last backup file.
-
-**The one thing to actually do:** every few months, gear icon → **Save a backup
-file**, and email it to yourself. That plain JSON file is readable by anything,
-forever, with or without this app. Since there's no server, it's also the only
-copy other than the phone itself.
+**There is no maintenance.** Nothing to renew, nothing to pay, nobody to notify.
+Leave it alone and it keeps working.
 
 ## What this app deliberately does not do
 
 **No reminders or notifications.** A web app can only ping you while it's
-actually open, so a reminder you set could silently never arrive. A reminder you
-can't trust is worse than none, because you'd stop keeping the real ones
-elsewhere. This is a capture list — the place the fifty half-thoughts go so they
-stop rattling around. For genuinely time-critical things, your phone's own alarms
+actually open, so a reminder could silently never arrive. A reminder you can't
+trust is worse than none, because you'd stop keeping the real ones elsewhere.
+This is a capture list — the place the fifty half-thoughts go so they stop
+rattling around. For genuinely time-critical things, your phone's own alarms
 already work properly on a locked screen.
 
-**No accounts, profiles, or codes.** One list, no sign-in, nothing to forget.
+**No accounts, profiles, sync, or codes.** One list, no sign-in, nothing to
+forget.
 
 **No sub-tasks, tags, priorities, due dates, projects or streaks.** Every one of
 those is a small tax you pay at the moment of writing something down, and the
@@ -116,5 +117,5 @@ Every colour lives in the two blocks at the top of `index.html` — `:root` for
 light, `:root[data-theme="dark"]` for dark. Change a hex value and every screen
 follows.
 
-If you edit any file, also bump `CACHE = 'oym-v3'` to `'oym-v4'` in `sw.js`, or
+If you edit any file, also bump `CACHE = 'oym-v4'` to `'oym-v5'` in `sw.js`, or
 the phones will keep serving the old copy from their offline cache.
