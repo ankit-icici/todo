@@ -117,5 +117,10 @@ Every colour lives in the two blocks at the top of `index.html` — `:root` for
 light, `:root[data-theme="dark"]` for dark. Change a hex value and every screen
 follows.
 
-If you edit any file, also bump `CACHE = 'oym-v4'` to `'oym-v5'` in `sw.js`, or
+If you edit any file, also bump `CACHE = 'oym-v5'` to `'oym-v6'` in `sw.js`, or
 the phones will keep serving the old copy from their offline cache.
+
+Keep the `oym-` at the start of that name. When it updates, the app clears only
+its own old copies, which it finds by that name. Other apps at the same web
+address keep theirs in the same place, and up to `oym-v4` an update wiped them
+too (fixed December 27, 2026).
